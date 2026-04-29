@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.admin.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.yiliao.admin.entity.Orders">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="supplier_id" property="supplierId" jdbcType="BIGINT"/>
+        <result column="total_amount" property="totalAmount" jdbcType="DECIMAL"/>
+        <result column="discount_amount" property="discountAmount" jdbcType="DECIMAL"/>
+        <result column="pay_amount" property="payAmount" jdbcType="DECIMAL"/>
+        <result column="freight_amount" property="freightAmount" jdbcType="DECIMAL"/>
+        <result column="order_type" property="orderType" jdbcType="INTEGER"/>
+        <result column="promotion_id" property="promotionId" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="pay_status" property="payStatus" jdbcType="INTEGER"/>
+        <result column="pay_time" property="payTime" jdbcType="TIMESTAMP"/>
+        <result column="delivery_time" property="deliveryTime" jdbcType="TIMESTAMP"/>
+        <result column="receive_time" property="receiveTime" jdbcType="TIMESTAMP"/>
+        <result column="cancel_time" property="cancelTime" jdbcType="TIMESTAMP"/>
+        <result column="finish_time" property="finishTime" jdbcType="TIMESTAMP"/>
+        <result column="receiver_name" property="receiverName" jdbcType="VARCHAR"/>
+        <result column="receiver_phone" property="receiverPhone" jdbcType="VARCHAR"/>
+        <result column="receiver_address" property="receiverAddress" jdbcType="VARCHAR"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="DetailResultMap" type="com.yiliao.admin.entity.Orders">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="supplier_id" property="supplierId" jdbcType="BIGINT"/>
+        <result column="total_amount" property="totalAmount" jdbcType="DECIMAL"/>
+        <result column="discount_amount" property="discountAmount" jdbcType="DECIMAL"/>
+        <result column="pay_amount" property="payAmount" jdbcType="DECIMAL"/>
+        <result column="freight_amount" property="freightAmount" jdbcType="DECIMAL"/>
+        <result column="order_type" property="orderType" jdbcType="INTEGER"/>
+        <result column="promotion_id" property="promotionId" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="pay_status" property="payStatus" jdbcType="INTEGER"/>
+        <result column="pay_time" property="payTime" jdbcType="TIMESTAMP"/>
+        <result column="delivery_time" property="deliveryTime" jdbcType="TIMESTAMP"/>
+        <result column="receive_time" property="receiveTime" jdbcType="TIMESTAMP"/>
+        <result column="cancel_time" property="cancelTime" jdbcType="TIMESTAMP"/>
+        <result column="finish_time" property="finishTime" jdbcType="TIMESTAMP"/>
+        <result column="receiver_name" property="receiverName" jdbcType="VARCHAR"/>
+        <result column="receiver_phone" property="receiverPhone" jdbcType="VARCHAR"/>
+        <result column="receiver_address" property="receiverAddress" jdbcType="VARCHAR"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <result column="customer_name" property="customerName" jdbcType="VARCHAR"/>
+        <result column="customer_phone" property="customerPhone" jdbcType="VARCHAR"/>
+        <result column="supplier_name" property="supplierName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="DetailResultMap">
+        SELECT o.*, c.nickname as customer_name, c.phone as customer_phone, s.name as supplier_name
+        FROM orders o
+        LEFT JOIN customer c ON o.customer_id = c.id
+        LEFT JOIN supplier s ON o.supplier_id = s.id
+        WHERE o.id = #{id} AND o.deleted = 0
+    </select>
+
+    <select id="selectList" resultMap="DetailResultMap">
+        SELECT o.*, c.nickname as customer_name, c.phone as customer_phone, s.name as supplier_name
+        FROM orders o
+        LEFT JOIN customer c ON o.customer_id = c.id
+        LEFT JOIN supplier s ON o.supplier_id = s.id
+        WHERE o.deleted = 0
+        <if test="orderNo != null and orderNo != ''">
+            AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+        <if test="customerId != null">
+            AND o.customer_id = #{customerId}
+        </if>
+        <if test="supplierId != null">
+            AND o.supplier_id = #{supplierId}
+        </if>
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        <if test="orderType != null">
+            AND o.order_type = #{orderType}
+        </if>
+        <if test="startDate != null">
+            AND DATE(o.create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND DATE(o.create_time) &lt;= #{endDate}
+        </if>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <select id="selectOverview" resultType="java.util.Map">
+        SELECT
+            COUNT(*) as totalOrders,
+            COALESCE(SUM(total_amount), 0) as totalAmount,
+            COUNT(CASE WHEN pay_status = 1 THEN 1 END) as paidOrders,
+            COALESCE(SUM(CASE WHEN pay_status = 1 THEN pay_amount ELSE 0 END), 0) as paidAmount,
+            COALESCE(AVG(pay_amount), 0) as avgOrderAmount
+        FROM orders
+        WHERE deleted = 0
+        <if test="startDate != null">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+    </select>
+
+    <select id="selectDailyTrend" resultType="java.util.Map">
+        SELECT
+            DATE(create_time) as statDate,
+            COUNT(*) as orderCount,
+            COALESCE(SUM(total_amount), 0) as totalAmount,
+            COALESCE(SUM(CASE WHEN pay_status = 1 THEN pay_amount ELSE 0 END), 0) as paidAmount
+        FROM orders
+        WHERE deleted = 0
+        <if test="startDate != null">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        ORDER BY statDate ASC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE orders
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateDelivery">
+        UPDATE orders
+        SET status = 3, delivery_time = NOW(), update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateCancel">
+        UPDATE orders
+        SET status = 0, cancel_time = NOW(), update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+</mapper>

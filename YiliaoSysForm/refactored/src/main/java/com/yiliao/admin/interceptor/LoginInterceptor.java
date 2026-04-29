@@ -21,12 +21,17 @@ public class LoginInterceptor implements HandlerInterceptor {
     private static final String[] EXCLUDE_PATHS = {
             "/admin/login",
             "/customer/login",
-            "/customer/register",
-            "/login.html",
-            "/css/",
-            "/js/",
-            "/images/",
-            "/error/"
+            "/customer/register"
+    };
+
+    private static final String[] EXCLUDE_SUFFIXES = {
+            ".html",
+            ".css",
+            ".js",
+            ".png",
+            ".jpg",
+            ".gif",
+            ".ico"
     };
 
     @Override
@@ -34,7 +39,13 @@ public class LoginInterceptor implements HandlerInterceptor {
         String requestURI = request.getRequestURI();
 
         for (String excludePath : EXCLUDE_PATHS) {
-            if (requestURI.startsWith(excludePath) || requestURI.contains(excludePath)) {
+            if (requestURI.equals(excludePath)) {
+                return true;
+            }
+        }
+
+        for (String suffix : EXCLUDE_SUFFIXES) {
+            if (requestURI.endsWith(suffix)) {
                 return true;
             }
         }

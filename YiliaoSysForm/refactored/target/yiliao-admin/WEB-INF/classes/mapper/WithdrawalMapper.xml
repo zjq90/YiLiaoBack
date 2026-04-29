@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.admin.mapper.WithdrawalMapper">
+
+    <resultMap id="BaseResultMap" type="com.yiliao.admin.entity.Withdrawal">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="amount" property="amount" jdbcType="DECIMAL"/>
+        <result column="bank_name" property="bankName" jdbcType="VARCHAR"/>
+        <result column="bank_account" property="bankAccount" jdbcType="VARCHAR"/>
+        <result column="account_name" property="accountName" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="reject_reason" property="rejectReason" jdbcType="VARCHAR"/>
+        <result column="audit_time" property="auditTime" jdbcType="TIMESTAMP"/>
+        <result column="audit_admin_id" property="auditAdminId" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="DetailResultMap" type="com.yiliao.admin.entity.Withdrawal">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="amount" property="amount" jdbcType="DECIMAL"/>
+        <result column="bank_name" property="bankName" jdbcType="VARCHAR"/>
+        <result column="bank_account" property="bankAccount" jdbcType="VARCHAR"/>
+        <result column="account_name" property="accountName" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="reject_reason" property="rejectReason" jdbcType="VARCHAR"/>
+        <result column="audit_time" property="auditTime" jdbcType="TIMESTAMP"/>
+        <result column="audit_admin_id" property="auditAdminId" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <result column="customer_phone" property="customerPhone" jdbcType="VARCHAR"/>
+        <result column="customer_nickname" property="customerNickname" jdbcType="VARCHAR"/>
+        <result column="audit_admin_name" property="auditAdminName" jdbcType="VARCHAR"/>
+        <result column="status_name" property="statusName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, customer_id, order_no, amount, bank_name, bank_account, account_name, status, reject_reason, audit_time, audit_admin_id, create_time, update_time, deleted
+    </sql>
+
+    <select id="selectById" resultMap="DetailResultMap">
+        SELECT w.*,
+            c.phone as customer_phone, c.nickname as customer_nickname,
+            a.nickname as audit_admin_name,
+            CASE w.status WHEN 0 THEN '待审核' WHEN 1 THEN '已通过' WHEN 2 THEN '已拒绝' END as status_name
+        FROM withdrawal w
+        LEFT JOIN customer c ON w.customer_id = c.id
+        LEFT JOIN sys_admin a ON w.audit_admin_id = a.id
+        WHERE w.id = #{id} AND w.deleted = 0
+    </select>
+
+    <select id="selectList" resultMap="DetailResultMap">
+        SELECT w.*,
+            c.phone as customer_phone, c.nickname as customer_nickname,
+            a.nickname as audit_admin_name,
+            CASE w.status WHEN 0 THEN '待审核' WHEN 1 THEN '已通过' WHEN 2 THEN '已拒绝' END as status_name
+        FROM withdrawal w
+        LEFT JOIN customer c ON w.customer_id = c.id
+        LEFT JOIN sys_admin a ON w.audit_admin_id = a.id
+        WHERE w.deleted = 0
+        <if test="orderNo != null and orderNo != ''">
+            AND w.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+        <if test="customerId != null">
+            AND w.customer_id = #{customerId}
+        </if>
+        <if test="status != null">
+            AND w.status = #{status}
+        </if>
+        ORDER BY w.create_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO withdrawal (
+            customer_id, order_no, amount, bank_name, bank_account, account_name,
+            status, create_time, update_time, deleted
+        ) VALUES (
+            #{customerId}, #{orderNo}, #{amount}, #{bankName}, #{bankAccount}, #{accountName},
+            #{status}, NOW(), NOW(), 0
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE withdrawal
+        SET
+            <if test="customerId != null">customer_id = #{customerId},</if>
+            <if test="orderNo != null">order_no = #{orderNo},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="bankName != null">bank_name = #{bankName},</if>
+            <if test="bankAccount != null">bank_account = #{bankAccount},</if>
+            <if test="accountName != null">account_name = #{accountName},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="rejectReason != null">reject_reason = #{rejectReason},</if>
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE withdrawal
+        SET status = #{status},
+            audit_admin_id = #{auditAdminId},
+            audit_time = #{auditTime},
+            <if test="rejectReason != null">reject_reason = #{rejectReason},</if>
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE withdrawal
+        SET deleted = 1, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -24,10 +24,4 @@
         <package name="com.yiliao.admin.entity"/>
     </typeAliases>
 
-    <plugins>
-        <plugin interceptor="com.yiliao.admin.interceptor.PageInterceptor">
-            <property name="dialect" value="mysql"/>
-        </plugin>
-    </plugins>
-
 </configuration>

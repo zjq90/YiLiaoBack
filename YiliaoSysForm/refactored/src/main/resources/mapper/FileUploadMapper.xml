@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.admin.mapper.FileUploadMapper">
+
+    <resultMap id="BaseResultMap" type="com.yiliao.admin.entity.FileUpload">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="file_name" property="fileName" jdbcType="VARCHAR"/>
+        <result column="file_path" property="filePath" jdbcType="VARCHAR"/>
+        <result column="file_size" property="fileSize" jdbcType="BIGINT"/>
+        <result column="file_type" property="fileType" jdbcType="VARCHAR"/>
+        <result column="file_ext" property="fileExt" jdbcType="VARCHAR"/>
+        <result column="module" property="module" jdbcType="VARCHAR"/>
+        <result column="business_id" property="businessId" jdbcType="BIGINT"/>
+        <result column="upload_admin_id" property="uploadAdminId" jdbcType="BIGINT"/>
+        <result column="upload_time" property="uploadTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, file_name, file_path, file_size, file_type, file_ext,
+        module, business_id, upload_admin_id, upload_time, deleted
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM file_upload
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM file_upload
+        WHERE deleted = 0
+        <if test="module != null and module != ''">
+            AND module = #{module}
+        </if>
+        <if test="businessId != null">
+            AND business_id = #{businessId}
+        </if>
+        <if test="fileType != null and fileType != ''">
+            AND file_type LIKE CONCAT(#{fileType}, '%')
+        </if>
+        ORDER BY upload_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO file_upload (
+            file_name, file_path, file_size, file_type, file_ext,
+            module, business_id, upload_admin_id, upload_time, deleted
+        ) VALUES (
+            #{fileName}, #{filePath}, #{fileSize}, #{fileType}, #{fileExt},
+            #{module}, #{businessId}, #{uploadAdminId}, NOW(), 0
+        )
+    </insert>
+
+    <update id="deleteById">
+        UPDATE file_upload
+        SET deleted = 1
+        WHERE id = #{id}
+    </update>
+
+    <update id="deleteByBusinessId">
+        UPDATE file_upload
+        SET deleted = 1
+        WHERE module = #{module} AND business_id = #{businessId}
+    </update>
+</mapper>

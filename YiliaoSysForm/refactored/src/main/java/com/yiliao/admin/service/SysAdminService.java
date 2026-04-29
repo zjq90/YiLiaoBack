@@ -1,5 +1,6 @@
 package com.yiliao.admin.service;
 
+import com.yiliao.admin.common.PageResult;
 import com.yiliao.admin.entity.SysAdmin;
 
 import java.util.List;
@@ -11,6 +12,8 @@ public interface SysAdminService {
     SysAdmin getByUsername(String username);
 
     List<SysAdmin> getList(String username, String phone, Integer status);
+
+    PageResult<SysAdmin> getPageList(String username, String phone, Integer status, Long current, Long size);
 
     List<SysAdmin> getListByIds(List<Long> ids);
 

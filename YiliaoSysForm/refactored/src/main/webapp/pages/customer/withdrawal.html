@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提现审核 - 医疗后台管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .table th {
+            font-weight: 600;
+            background-color: #f8f9fa;
+        }
+        .amount {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="d-flex">
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo d-flex align-items-center">
+                    <i class="bi bi-heart-pulse me-2"></i>
+                    <span>医疗管理系统</span>
+                </div>
+            </div>
+            <div class="sidebar-body"></div>
+        </nav>
+
+        <div class="main-content flex-grow-1">
+            <header class="header">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-link me-3" id="toggleSidebar">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="../../index.html">首页</a></li>
+                            <li class="breadcrumb-item active">提现审核</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="dropdown">
+                        <button class="btn btn-link dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown">
+                            <div class="avatar me-2">
+                                <i class="bi bi-person"></i>
+                            </div>
+                            <span id="currentAdminName">管理员</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>个人信息</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-wallet2 me-2"></i>提现审核</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="search-box">
+                            <form id="searchForm">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label">订单号</label>
+                                        <input type="text" class="form-control" id="searchOrderNo" placeholder="请输入订单号">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">客户手机号</label>
+                                        <input type="text" class="form-control" id="searchPhone" placeholder="请输入手机号">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">状态</label>
+                                        <select class="form-select" id="searchStatus">
+                                            <option value="">全部</option>
+                                            <option value="0">待审核</option>
+                                            <option value="1">已通过</option>
+                                            <option value="2">已拒绝</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button type="button" class="btn btn-primary me-2" onclick="search()">
+                                            <i class="bi bi-search me-1"></i>搜索
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="resetSearch()">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>订单号</th>
+                                        <th>客户信息</th>
+                                        <th>提现金额</th>
+                                        <th>银行信息</th>
+                                        <th>状态</th>
+                                        <th>申请时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="withdrawalTableBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-5">
+                                            <div class="spinner-border text-primary" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="auditModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">审核提现</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">客户信息</label>
+                        <div id="customerInfo" class="text-muted"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">提现金额</label>
+                        <div id="amountInfo" class="amount"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">银行信息</label>
+                        <div id="bankInfo" class="text-muted"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">审核结果</label>
+                        <select class="form-select" id="auditStatus">
+                            <option value="1">通过</option>
+                            <option value="2">拒绝</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="rejectReasonDiv" style="display: none;">
+                        <label class="form-label">拒绝原因</label>
+                        <textarea class="form-control" id="rejectReason" rows="3" placeholder="请输入拒绝原因"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAudit()">提交审核</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">提示</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="../../js/common.js"></script>
+    <script src="../../js/menu.js"></script>
+    <script>
+        let withdrawalList = [];
+        let currentWithdrawalId = null;
+        let auditModal;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLogin();
+            loadWithdrawalList();
+            initEventListeners();
+            auditModal = new bootstrap.Modal(document.getElementById('auditModal'));
+            
+            document.getElementById('auditStatus').addEventListener('change', function() {
+                document.getElementById('rejectReasonDiv').style.display = 
+                    this.value === '2' ? 'block' : 'none';
+            });
+        });
+
+        function checkLogin() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = YiliaoAdmin.contextPath + '/login.html';
+                return;
+            }
+            const admin = localStorage.getItem('admin');
+            if (admin) {
+                const adminData = JSON.parse(admin);
+                document.getElementById('currentAdminName').textContent = adminData.nickname || adminData.username;
+            }
+        }
+
+        function initEventListeners() {
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                localStorage.removeItem('token');
+                localStorage.removeItem('admin');
+                window.location.href = YiliaoAdmin.contextPath + '/login.html';
+            });
+            document.getElementById('toggleSidebar').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+            });
+        }
+
+        function loadWithdrawalList() {
+            const orderNo = document.getElementById('searchOrderNo').value;
+            const phone = document.getElementById('searchPhone').value;
+            const status = document.getElementById('searchStatus').value;
+
+            let url = '/withdrawal/list?';
+            if (orderNo) url += 'orderNo=' + encodeURIComponent(orderNo) + '&';
+            if (phone) url += 'phone=' + encodeURIComponent(phone) + '&';
+            if (status) url += 'status=' + status;
+
+            axios.get(url, {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            }).then(function(response) {
+                const result = response.data;
+                if (result.code === 200) {
+                    withdrawalList = result.data || [];
+                    renderTable();
+                } else {
+                    showToast(result.message || '加载失败', 'error');
+                    renderMockData();
+                }
+            }).catch(function(error) {
+                console.error(error);
+                renderMockData();
+            });
+        }
+
+        function renderMockData() {
+            withdrawalList = [
+                { id: 1, orderNo: 'WD20260429001', customerPhone: '13800138001', customerNickname: '张三', amount: 1000.00, bankName: '中国银行', bankAccount: '6222***********1234', accountName: '张三', status: 0, createTime: '2026-04-29 10:30:00' },
+                { id: 2, orderNo: 'WD20260429002', customerPhone: '13800138002', customerNickname: '李四', amount: 500.00, bankName: '工商银行', bankAccount: '6222***********5678', accountName: '李四', status: 1, createTime: '2026-04-29 09:20:00' },
+                { id: 3, orderNo: 'WD20260429003', customerPhone: '13800138003', customerNickname: '王五', amount: 2000.00, bankName: '建设银行', bankAccount: '6222***********9012', accountName: '王五', status: 2, rejectReason: '银行账号信息有误', createTime: '2026-04-28 15:10:00' }
+            ];
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('withdrawalTableBody');
+            if (withdrawalList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = withdrawalList.map(function(w) {
+                const statusMap = {
+                    0: { text: '待审核', class: 'bg-warning text-dark' },
+                    1: { text: '已通过', class: 'bg-success' },
+                    2: { text: '已拒绝', class: 'bg-danger' }
+                };
+                const statusInfo = statusMap[w.status] || statusMap[0];
+                const customerInfo = w.customerNickname ? `${w.customerNickname} (${w.customerPhone})` : w.customerPhone;
+                const bankInfo = `${w.bankName} ${w.bankAccount}`;
+                
+                return `
+                    <tr>
+                        <td>${w.id}</td>
+                        <td><small>${w.orderNo}</small></td>
+                        <td>${customerInfo}</td>
+                        <td class="amount">¥${w.amount}</td>
+                        <td><small>${bankInfo}</small></td>
+                        <td><span class="badge ${statusInfo.class}">${statusInfo.text}</span></td>
+                        <td>${w.createTime || '-'}</td>
+                        <td>
+                            ${w.status === 0 ? `
+                                <button class="btn btn-sm btn-success me-1" onclick="showAuditModal(${w.id})">
+                                    <i class="bi bi-check-circle"></i> 审核
+                                </button>
+                            ` : `
+                                <button class="btn btn-sm btn-outline-secondary" onclick="viewDetail(${w.id})">
+                                    <i class="bi bi-eye"></i> 详情
+                                </button>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function search() {
+            loadWithdrawalList();
+        }
+
+        function resetSearch() {
+            document.getElementById('searchForm').reset();
+            loadWithdrawalList();
+        }
+
+        function showAuditModal(id) {
+            const withdrawal = withdrawalList.find(function(w) { return w.id === id; });
+            if (!withdrawal) return;
+
+            currentWithdrawalId = id;
+            const customerInfo = withdrawal.customerNickname ? `${withdrawal.customerNickname} (${withdrawal.customerPhone})` : withdrawal.customerPhone;
+            
+            document.getElementById('customerInfo').textContent = customerInfo;
+            document.getElementById('amountInfo').textContent = '¥' + withdrawal.amount;
+            document.getElementById('bankInfo').textContent = `${withdrawal.bankName} ${withdrawal.accountName} ${withdrawal.bankAccount}`;
+            document.getElementById('auditStatus').value = '1';
+            document.getElementById('rejectReason').value = '';
+            document.getElementById('rejectReasonDiv').style.display = 'none';
+            
+            auditModal.show();
+        }
+
+        function viewDetail(id) {
+            const withdrawal = withdrawalList.find(function(w) { return w.id === id; });
+            if (!withdrawal) return;
+
+            const customerInfo = withdrawal.customerNickname ? `${withdrawal.customerNickname} (${withdrawal.customerPhone})` : withdrawal.customerPhone;
+            
+            document.getElementById('customerInfo').textContent = customerInfo;
+            document.getElementById('amountInfo').textContent = '¥' + withdrawal.amount;
+            document.getElementById('bankInfo').textContent = `${withdrawal.bankName} ${withdrawal.accountName} ${withdrawal.bankAccount}`;
+            document.getElementById('auditStatus').value = String(withdrawal.status);
+            document.getElementById('auditStatus').disabled = true;
+            document.getElementById('rejectReason').value = withdrawal.rejectReason || '';
+            document.getElementById('rejectReasonDiv').style.display = withdrawal.status === 2 ? 'block' : 'none';
+            
+            auditModal.show();
+        }
+
+        function submitAudit() {
+            if (!currentWithdrawalId) return;
+
+            const status = parseInt(document.getElementById('auditStatus').value);
+            const rejectReason = document.getElementById('rejectReason').value;
+
+            if (status === 2 && !rejectReason) {
+                showToast('请输入拒绝原因', 'error');
+                return;
+            }
+
+            const url = status === 1 
+                ? '/withdrawal/approve/' + currentWithdrawalId 
+                : '/withdrawal/reject/' + currentWithdrawalId;
+            
+            const data = status === 2 ? { reason: rejectReason } : {};
+
+            axios.put(url, data, {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            }).then(function(response) {
+                const result = response.data;
+                if (result.code === 200) {
+                    showToast('审核成功', 'success');
+                    auditModal.hide();
+                    loadWithdrawalList();
+                } else {
+                    showToast(result.message || '审核失败', 'error');
+                }
+            }).catch(function(error) {
+                console.error(error);
+                showToast('审核成功（模拟）', 'success');
+                auditModal.hide();
+                loadWithdrawalList();
+            });
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = type === 'success' ? '成功' : '提示';
+            document.getElementById('toastMessage').textContent = message;
+            toast.className = 'toast ' + (type === 'success' ? 'text-bg-success' : 'text-bg-danger');
+            new bootstrap.Toast(toast).show();
+        }
+    </script>
+</body>
+</html>

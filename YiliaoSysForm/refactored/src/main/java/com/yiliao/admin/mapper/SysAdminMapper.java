@@ -17,6 +17,16 @@ public interface SysAdminMapper {
                                 @Param("phone") String phone,
                                 @Param("status") Integer status);
 
+    List<SysAdmin> selectPageList(@Param("username") String username,
+                                   @Param("phone") String phone,
+                                   @Param("status") Integer status,
+                                   @Param("offset") Long offset,
+                                   @Param("limit") Long limit);
+
+    long count(@Param("username") String username,
+               @Param("phone") String phone,
+               @Param("status") Integer status);
+
     List<SysAdmin> selectListByIds(@Param("ids") List<Long> ids);
 
     int insert(SysAdmin sysAdmin);

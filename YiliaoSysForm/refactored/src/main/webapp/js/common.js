@@ -1,6 +1,7 @@
 var YiliaoAdmin = {
     token: null,
     admin: null,
+    contextPath: '',
 
     init: function() {
         this.token = localStorage.getItem('token');
@@ -8,6 +9,8 @@ var YiliaoAdmin = {
         if (adminStr) {
             this.admin = JSON.parse(adminStr);
         }
+        this.contextPath = location.pathname.substring(0, location.pathname.indexOf("/", 2));
+        if (this.contextPath === "") this.contextPath = "/";
     },
 
     getToken: function() {
@@ -41,11 +44,18 @@ var YiliaoAdmin = {
     },
 
     redirectToLogin: function() {
-        window.location.href = '/login.html';
+        window.location.href = this.contextPath + '/login.html';
     },
 
     redirectToIndex: function() {
-        window.location.href = '/index.html';
+        window.location.href = this.contextPath + '/index.html';
+    },
+
+    getApiUrl: function(url) {
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+            return url;
+        }
+        return this.contextPath + url;
     },
 
     ajax: function(options) {
@@ -193,6 +203,9 @@ if (typeof axios !== 'undefined') {
         var token = YiliaoAdmin.getToken();
         if (token) {
             config.headers.Authorization = 'Bearer ' + token;
+        }
+        if (config.url && !config.url.startsWith('http') && !config.url.startsWith(YiliaoAdmin.contextPath)) {
+            config.url = YiliaoAdmin.contextPath + config.url;
         }
         return config;
     }, function(error) {

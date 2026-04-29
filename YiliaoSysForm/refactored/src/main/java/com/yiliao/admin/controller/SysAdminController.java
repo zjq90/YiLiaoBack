@@ -1,6 +1,7 @@
 package com.yiliao.admin.controller;
 
 import com.alibaba.fastjson.JSON;
+import com.yiliao.admin.common.PageResult;
 import com.yiliao.admin.common.Result;
 import com.yiliao.admin.entity.SysAdmin;
 import com.yiliao.admin.service.SysAdminService;
@@ -66,13 +67,17 @@ public class SysAdminController {
 
     @GetMapping("/list")
     @ResponseBody
-    public Result<List<SysAdmin>> list(
+    public Result<PageResult<SysAdmin>> list(
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String phone,
-            @RequestParam(required = false) Integer status) {
-        List<SysAdmin> list = sysAdminService.getList(username, phone, status);
-        list.forEach(admin -> admin.setPassword(null));
-        return Result.success(list);
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "1") Long current,
+            @RequestParam(defaultValue = "10") Long size) {
+        PageResult<SysAdmin> pageResult = sysAdminService.getPageList(username, phone, status, current, size);
+        if (pageResult.getRecords() != null) {
+            pageResult.getRecords().forEach(admin -> admin.setPassword(null));
+        }
+        return Result.success(pageResult);
     }
 
     @GetMapping("/{id}")

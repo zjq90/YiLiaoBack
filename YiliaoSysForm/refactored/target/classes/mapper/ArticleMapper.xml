@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yiliao.admin.mapper.ArticleMapper">
+
+    <resultMap id="BaseResultMap" type="com.yiliao.admin.entity.Article">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="category_id" property="categoryId" jdbcType="BIGINT"/>
+        <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="summary" property="summary" jdbcType="VARCHAR"/>
+        <result column="content" property="content" jdbcType="LONGVARCHAR"/>
+        <result column="cover_image" property="coverImage" jdbcType="VARCHAR"/>
+        <result column="author" property="author" jdbcType="VARCHAR"/>
+        <result column="source" property="source" jdbcType="VARCHAR"/>
+        <result column="view_count" property="viewCount" jdbcType="INTEGER"/>
+        <result column="like_count" property="likeCount" jdbcType="INTEGER"/>
+        <result column="is_top" property="isTop" jdbcType="INTEGER"/>
+        <result column="is_hot" property="isHot" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="publish_time" property="publishTime" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="DetailResultMap" type="com.yiliao.admin.entity.Article">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="category_id" property="categoryId" jdbcType="BIGINT"/>
+        <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="summary" property="summary" jdbcType="VARCHAR"/>
+        <result column="content" property="content" jdbcType="LONGVARCHAR"/>
+        <result column="cover_image" property="coverImage" jdbcType="VARCHAR"/>
+        <result column="author" property="author" jdbcType="VARCHAR"/>
+        <result column="source" property="source" jdbcType="VARCHAR"/>
+        <result column="view_count" property="viewCount" jdbcType="INTEGER"/>
+        <result column="like_count" property="likeCount" jdbcType="INTEGER"/>
+        <result column="is_top" property="isTop" jdbcType="INTEGER"/>
+        <result column="is_hot" property="isHot" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="publish_time" property="publishTime" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <result column="category_name" property="categoryName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, category_id, title, summary, content, cover_image, author, source,
+        view_count, like_count, is_top, is_hot, status, publish_time,
+        create_time, update_time, deleted
+    </sql>
+
+    <select id="selectById" resultMap="DetailResultMap">
+        SELECT a.*, c.name as category_name
+        FROM article a
+        LEFT JOIN article_category c ON a.category_id = c.id
+        WHERE a.id = #{id} AND a.deleted = 0
+    </select>
+
+    <select id="selectList" resultMap="DetailResultMap">
+        SELECT a.*, c.name as category_name
+        FROM article a
+        LEFT JOIN article_category c ON a.category_id = c.id
+        WHERE a.deleted = 0
+        <if test="title != null and title != ''">
+            AND a.title LIKE CONCAT('%', #{title}, '%')
+        </if>
+        <if test="categoryId != null">
+            AND a.category_id = #{categoryId}
+        </if>
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <if test="isTop != null">
+            AND a.is_top = #{isTop}
+        </if>
+        <if test="isHot != null">
+            AND a.is_hot = #{isHot}
+        </if>
+        ORDER BY a.is_top DESC, a.create_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article (
+            category_id, title, summary, content, cover_image, author, source,
+            view_count, like_count, is_top, is_hot, status, publish_time,
+            create_time, update_time, deleted
+        ) VALUES (
+            #{categoryId}, #{title}, #{summary}, #{content}, #{coverImage},
+            #{author}, #{source}, 0, 0, #{isTop}, #{isHot}, #{status},
+            #{publishTime}, NOW(), NOW(), 0
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE article
+        SET
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+            <if test="author != null">author = #{author},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="isTop != null">is_top = #{isTop},</if>
+            <if test="isHot != null">is_hot = #{isHot},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE article
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE article
+        SET deleted = 1, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

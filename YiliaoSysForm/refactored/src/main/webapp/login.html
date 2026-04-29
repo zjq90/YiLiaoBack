@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>医疗后台管理系统 - 登录</title>
+    <script>
+        var contextPath = location.pathname.substring(0, location.pathname.indexOf("/", 2));
+        if (contextPath === "") contextPath = "/";
+        console.log('Context Path:', contextPath);
+    </script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
     <style>
@@ -124,7 +129,7 @@
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-login w-100 mb-3">
+            <button type="button" class="btn btn-primary btn-login w-100 mb-3" id="loginBtn">
                 <i class="bi bi-box-arrow-in-right me-2"></i>登 录
             </button>
 
@@ -151,35 +156,40 @@
             }
         });
 
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
+        document.getElementById('loginBtn').addEventListener('click', function() {
+            var username = document.getElementById('username').value;
+            var password = document.getElementById('password').value;
 
             if (!username || !password) {
                 showAlert('请输入用户名和密码', 'danger');
                 return;
             }
 
-            axios.post('/admin/login', {
+            var url = contextPath + '/admin/login';
+
+            axios.post(url, {
                 username: username,
                 password: password
-            }).then(function(response) {
-                const result = response.data;
+            })
+            .then(function(response) {
+                var result = response.data;
+                console.log('Login result:', result);
                 if (result.code === 200) {
+                    console.log('Saving token:', result.data.token);
                     localStorage.setItem('token', result.data.token);
                     localStorage.setItem('admin', JSON.stringify(result.data.admin));
+                    console.log('Token saved, checking localStorage:', localStorage.getItem('token'));
                     showAlert('登录成功，正在跳转...', 'success');
                     setTimeout(function() {
-                        window.location.href = '/index.html';
-                    }, 1000);
+                        window.location.href = contextPath + '/index.html';
+                    }, 500);
                 } else {
-                    showAlert(result.message, 'danger');
+                    showAlert(result.message || '登录失败', 'danger');
                 }
-            }).catch(function(error) {
-                showAlert('登录失败，请稍后重试', 'danger');
+            })
+            .catch(function(error) {
                 console.error(error);
+                showAlert('登录失败，请检查网络', 'danger');
             });
         });
 

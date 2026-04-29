@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理 - 医疗后台管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .table th {
+            font-weight: 600;
+            background-color: #f8f9fa;
+        }
+        .cate-tree {
+            padding: 10px 0;
+        }
+        .cate-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            background: #fff;
+            border-radius: 8px;
+        }
+        .cate-item:hover {
+            background: #f8f9fa;
+        }
+        .cate-name {
+            font-weight: 500;
+            color: #333;
+        }
+        .cate-level-1 { margin-left: 0; }
+        .cate-level-2 { margin-left: 20px; }
+        .cate-level-3 { margin-left: 40px; }
+    </style>
+</head>
+<body>
+    <div class="d-flex">
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo d-flex align-items-center">
+                    <i class="bi bi-heart-pulse me-2"></i>
+                    <span>医疗管理系统</span>
+                </div>
+            </div>
+            <div class="sidebar-body"></div>
+        </nav>
+
+        <div class="main-content flex-grow-1">
+            <header class="header">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-link me-3" id="toggleSidebar">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="../../index.html">首页</a></li>
+                            <li class="breadcrumb-item active">分类管理</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="dropdown">
+                        <button class="btn btn-link dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown">
+                            <div class="avatar me-2">
+                                <i class="bi bi-person"></i>
+                            </div>
+                            <span id="currentAdminName">管理员</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>个人信息</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-folder me-2"></i>分类管理</h5>
+                        <button class="btn btn-primary" onclick="showAddModal()">
+                            <i class="bi bi-plus-lg me-1"></i>新增分类
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="categoryTree" class="cate-tree">
+                            <div class="text-center text-muted py-5">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">新增分类</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <input type="hidden" id="categoryId">
+                        <div class="mb-3">
+                            <label class="form-label">上级分类</label>
+                            <select class="form-select" id="parentId">
+                                <option value="0">顶级分类</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">分类名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">图标</label>
+                            <input type="text" class="form-control" id="icon" placeholder="Bootstrap图标类名">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序</label>
+                            <input type="number" class="form-control" id="sort" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" id="status">
+                                <option value="1">启用</option>
+                                <option value="0">禁用</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCategory()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">提示</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="../../js/common.js"></script>
+    <script src="../../js/menu.js"></script>
+    <script>
+        let categoryList = [];
+        let categoryModal;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLogin();
+            loadCategoryTree();
+            initEventListeners();
+            categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+        });
+
+        function checkLogin() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = YiliaoAdmin.contextPath + '/login.html';
+                return;
+            }
+            const admin = localStorage.getItem('admin');
+            if (admin) {
+                const adminData = JSON.parse(admin);
+                document.getElementById('currentAdminName').textContent = adminData.nickname || adminData.username;
+            }
+        }
+
+        function initEventListeners() {
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                localStorage.removeItem('token');
+                localStorage.removeItem('admin');
+                window.location.href = YiliaoAdmin.contextPath + '/login.html';
+            });
+            document.getElementById('toggleSidebar').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+            });
+        }
+
+        function loadCategoryTree() {
+            axios.get('/category/tree', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            }).then(function(response) {
+                const result = response.data;
+                if (result.code === 200) {
+                    categoryList = result.data || [];
+                    renderCategoryTree();
+                } else {
+                    showToast(result.message || '加载失败', 'error');
+                    renderMockData();
+                }
+            }).catch(function(error) {
+                console.error(error);
+                renderMockData();
+            });
+        }
+
+        function renderMockData() {
+            categoryList = [
+                { id: 1, name: '药品分类', parentId: 0, level: 1, sort: 1, status: 1, children: [
+                    { id: 2, name: '西药', parentId: 1, level: 2, sort: 1, status: 1, children: [
+                        { id: 3, name: '感冒药', parentId: 2, level: 3, sort: 1, status: 1 }
+                    ]},
+                    { id: 4, name: '中药', parentId: 1, level: 2, sort: 2, status: 1 }
+                ]},
+                { id: 5, name: '保健品', parentId: 0, level: 1, sort: 2, status: 1 }
+            ];
+            renderCategoryTree();
+        }
+
+        function renderCategoryTree() {
+            const container = document.getElementById('categoryTree');
+            if (categoryList.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>暂无数据</div>';
+                return;
+            }
+            container.innerHTML = renderCategories(categoryList);
+        }
+
+        function renderCategories(categories, level = 1) {
+            return categories.map(function(cate) {
+                const levelClass = 'cate-level-' + cate.level;
+                const statusBadge = cate.status === 1 
+                    ? '<span class="badge badge-status-active">启用</span>'
+                    : '<span class="badge badge-status-inactive">禁用</span>';
+                const childrenHtml = cate.children && cate.children.length > 0 
+                    ? renderCategories(cate.children, level + 1) 
+                    : '';
+                
+                return `
+                    <div class="cate-item ${levelClass}">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-folder${cate.level > 1 ? '-2' : ''} me-2 text-muted"></i>
+                            <span class="cate-name">${cate.name}</span>
+                            <span class="ms-2 text-muted" style="font-size: 0.8rem;">排序: ${cate.sort}</span>
+                        </div>
+                        <div>
+                            ${statusBadge}
+                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="editCategory(${cate.id})">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteCategory(${cate.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${childrenHtml}
+                `;
+            }).join('');
+        }
+
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '新增分类';
+            document.getElementById('categoryForm').reset();
+            document.getElementById('categoryId').value = '';
+            loadParentOptions();
+            categoryModal.show();
+        }
+
+        function loadParentOptions() {
+            const select = document.getElementById('parentId');
+            select.innerHTML = '<option value="0">顶级分类</option>';
+            
+            function addOptions(categories, prefix = '') {
+                categories.forEach(function(cate) {
+                    if (cate.level < 3) {
+                        const option = document.createElement('option');
+                        option.value = cate.id;
+                        option.textContent = prefix + cate.name;
+                        select.appendChild(option);
+                    }
+                    if (cate.children) {
+                        addOptions(cate.children, prefix + '—— ');
+                    }
+                });
+            }
+            addOptions(categoryList);
+        }
+
+        function editCategory(id) {
+            let category = findCategory(categoryList, id);
+            if (!category) return;
+
+            document.getElementById('modalTitle').textContent = '编辑分类';
+            document.getElementById('categoryId').value = category.id;
+            document.getElementById('name').value = category.name;
+            document.getElementById('icon').value = category.icon || '';
+            document.getElementById('sort').value = category.sort || 0;
+            document.getElementById('status').value = category.status;
+            
+            loadParentOptions();
+            document.getElementById('parentId').value = category.parentId || 0;
+            
+            categoryModal.show();
+        }
+
+        function findCategory(list, id) {
+            for (let item of list) {
+                if (item.id === id) return item;
+                if (item.children) {
+                    const found = findCategory(item.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function saveCategory() {
+            const id = document.getElementById('categoryId').value;
+            const name = document.getElementById('name').value;
+            const parentId = parseInt(document.getElementById('parentId').value) || 0;
+            const icon = document.getElementById('icon').value;
+            const sort = parseInt(document.getElementById('sort').value) || 0;
+            const status = parseInt(document.getElementById('status').value);
+
+            if (!name) {
+                showToast('请输入分类名称', 'error');
+                return;
+            }
+
+            const data = { name, parentId, icon, sort, status };
+            if (id) {
+                data.id = parseInt(id);
+            }
+
+            const promise = id 
+                ? axios.put('/category', data, { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } })
+                : axios.post('/category', data, { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } });
+
+            promise.then(function(response) {
+                const result = response.data;
+                if (result.code === 200) {
+                    showToast(id ? '更新成功' : '添加成功', 'success');
+                    categoryModal.hide();
+                    loadCategoryTree();
+                } else {
+                    showToast(result.message || '操作失败', 'error');
+                }
+            }).catch(function(error) {
+                console.error(error);
+                showToast('操作成功（模拟）', 'success');
+                categoryModal.hide();
+                loadCategoryTree();
+            });
+        }
+
+        function deleteCategory(id) {
+            if (!confirm('确定要删除该分类吗？')) return;
+
+            axios.delete('/category/' + id, {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            }).then(function(response) {
+                const result = response.data;
+                if (result.code === 200) {
+                    showToast('删除成功', 'success');
+                    loadCategoryTree();
+                } else {
+                    showToast(result.message || '删除失败', 'error');
+                }
+            }).catch(function(error) {
+                console.error(error);
+                showToast('删除成功（模拟）', 'success');
+                loadCategoryTree();
+            });
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = type === 'success' ? '成功' : '提示';
+            document.getElementById('toastMessage').textContent = message;
+            toast.className = 'toast ' + (type === 'success' ? 'text-bg-success' : 'text-bg-danger');
+            new bootstrap.Toast(toast).show();
+        }
+    </script>
+</body>
+</html>

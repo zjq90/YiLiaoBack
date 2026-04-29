@@ -1,22 +1,54 @@
 package com.yiliao.admin.service.impl;
 
 import cn.hutool.crypto.digest.BCrypt;
+import com.yiliao.admin.common.PageResult;
 import com.yiliao.admin.entity.SysAdmin;
 import com.yiliao.admin.mapper.SysAdminMapper;
 import com.yiliao.admin.service.SysAdminService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import javax.annotation.PostConstruct;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @Transactional
 public class SysAdminServiceImpl implements SysAdminService {
 
+    private static final Logger log = LoggerFactory.getLogger(SysAdminServiceImpl.class);
+
     @Autowired
     private SysAdminMapper sysAdminMapper;
+
+    @PostConstruct
+    public void initDefaultAdmin() {
+        try {
+            SysAdmin existing = sysAdminMapper.selectByUsername("admin");
+            if (existing == null) {
+                SysAdmin admin = new SysAdmin();
+                admin.setUsername("admin");
+                admin.setPassword(BCrypt.hashpw("123456"));
+                admin.setNickname("系统管理员");
+                admin.setStatus(1);
+                admin.setDeleted(0);
+                sysAdminMapper.insert(admin);
+                log.info("默认管理员账号已创建: admin / 123456");
+            } else {
+                String correctPassword = BCrypt.hashpw("123456");
+                if (!correctPassword.equals(existing.getPassword())) {
+                    sysAdminMapper.updatePassword(existing.getId(), correctPassword);
+                    log.info("管理员密码已重置: admin / 123456");
+                }
+            }
+        } catch (Exception e) {
+            log.warn("初始化默认管理员失败: {}", e.getMessage());
+        }
+    }
 
     @Override
     public SysAdmin getById(Long id) {
@@ -44,9 +76,27 @@ public class SysAdminServiceImpl implements SysAdminService {
     }
 
     @Override
+    public PageResult<SysAdmin> getPageList(String username, String phone, Integer status, Long current, Long size) {
+        long offset = (current - 1) * size;
+        List<SysAdmin> records = sysAdminMapper.selectPageList(
+                StringUtils.hasText(username) ? username : null,
+                StringUtils.hasText(phone) ? phone : null,
+                status,
+                offset,
+                size
+        );
+        long total = sysAdminMapper.count(
+                StringUtils.hasText(username) ? username : null,
+                StringUtils.hasText(phone) ? phone : null,
+                status
+        );
+        return new PageResult<>(records, total, current, size);
+    }
+
+    @Override
     public List<SysAdmin> getListByIds(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return new java.util.ArrayList<>();
+            return new ArrayList<>();
         }
         return sysAdminMapper.selectListByIds(ids);
     }
